@@ -61,7 +61,7 @@ python -m venv .venv
 ## Conception (LAB 8, Problème 3)
 
 **12.**
-- a. **Pourquoi ne pas interroger directement les bases des autres microservices :**
+- a. Pourquoi ne pas interroger directement les bases des autres microservices :
   - le tableau de bord dépendrait du schéma interne de chaque service : un renommage de colonne le casserait ;
   - il faudrait partager des identifiants de base entre équipes ;
   - les technologies diffèrent (PostgreSQL, MySQL, SQLite), et aucune jointure n'est possible entre elles ;
@@ -69,8 +69,8 @@ python -m venv .venv
   - la panne d'un service rendrait le tableau de bord indisponible.
 
   Tout cela casse l'indépendance des microservices.
-- b. **Ce qu'apporte CQRS :** on sépare le côté écriture du côté lecture. Les écritures restent dans la base de chaque service. Les lectures du tableau de bord passent par une base dédiée (le Read Model), organisée exactement pour l'affichage, et alimentée par les événements que publient les services. Le tableau de bord n'interroge que sa propre base. Le prix à payer : il est cohérent à terme, avec quelques secondes de décalage.
-- c. **Informations affichées :**
+- b. Ce qu'apporte CQRS : on sépare le côté écriture du côté lecture. Les écritures restent dans la base de chaque service. Les lectures du tableau de bord passent par une base dédiée (le Read Model), organisée exactement pour l'affichage, et alimentée par les événements que publient les services. Le tableau de bord n'interroge que sa propre base. Le prix à payer : il est cohérent à terme, avec quelques secondes de décalage.
+- c. Informations affichées :
   - utilisateurs inscrits, nombre de connexions, sessions ouvertes (Auth) ;
   - commandes passées, abouties, compensées et échouées, chiffre d'affaires des commandes abouties (Saga) ;
   - expéditions par statut (Shipping) ;
@@ -78,7 +78,7 @@ python -m venv .venv
   - date du dernier événement traité.
 
 **13. Événements publiés par AUTH**
-- a. **Opérations qui modifient ces informations :**
+- a. Opérations qui modifient ces informations :
   - `INSERT` dans `users` (inscription) : événement `UserRegistered` ;
   - `INSERT` dans `revoked_tokens` (déconnexion, première révocation seulement) : événement `UserLoggedOut` ;
   - le login n'écrit pas en base mais ouvre une session : événement `UserLoggedIn`.
@@ -89,15 +89,15 @@ python -m venv .venv
   Limite connue : si Kafka est indisponible au moment du commit, l'événement est perdu. Le pattern Transactional Outbox y répondrait, en enregistrant l'événement dans la même transaction et en le publiant ensuite.
 
 **14. Service `dashboard-service`**
-- a. **Read Model :** base PostgreSQL `dashboard_db`, avec les tables :
+- a. Read Model : base PostgreSQL `dashboard_db`, avec les tables :
   - `users_view`, `orders_view`, `shipments_view`, `products_view` ;
   - `processed_events`, pour ne jamais compter deux fois un événement.
-- b. **Consommateur Kafka :**
+- b. Consommateur Kafka :
   - il écoute `auth-events`, `order-saga-events`, `shipping-events` et `ecommerce.events`, dans les formats publiés par AUTH, la Saga, Shipping et Catalog ;
   - chaque événement met à jour le Read Model dans une transaction ;
   - l'offset n'est validé qu'après cette mise à jour (livraison « au moins une fois ») ;
   - un événement déjà traité est ignoré grâce à son identifiant.
-- c. **Endpoint `GET /api/dashboard`**, résultat obtenu (`tests/04_cqrs_dashboard.log`) :
+- c. Endpoint `GET /api/dashboard`, résultat obtenu (`tests/04_cqrs_dashboard.log`) :
 
 ```json
 {
